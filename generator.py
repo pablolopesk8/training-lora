@@ -4,9 +4,8 @@ import sys
 import torch
 from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler
 from diffusers.utils import logging as diffusers_logging
-from config_juggernaut_xl import GenerationConfig
+from config import GenerationConfig
 
-# Silencia avisos informativos/warnings de licença do Diffusers
 diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
 
@@ -60,20 +59,15 @@ def build_pipeline(config: GenerationConfig, device: torch.device) -> StableDiff
 
     pipe.vae.to(dtype=torch.float16)
 
-    # Scheduler otimizado para SDXL
     pipe.scheduler = EulerDiscreteScheduler.from_config(
         pipe.scheduler.config, 
         timestep_spacing="leading"
     )
 
-    # --- OTIMIZAÇÕES CRÍTICAS PARA 8GB RAM M1 ---
-    # Transfere submódulos (TextEncoder1, TextEncoder2, UNet, VAE) para a GPU/MPS somente no momento do cálculo
     pipe.enable_model_cpu_offload()
 
-    # Slice de Atenção: reduz pico de memória no cálculo do Attention Map
     pipe.enable_attention_slicing(slice_size="auto")
 
-    # Decodificação VAE em chunks para evitar estourar RAM no pós-processamento
     pipe.vae.enable_slicing()
     pipe.vae.enable_tiling()
 
@@ -111,7 +105,6 @@ def generate_character(config: GenerationConfig) -> None:
         print(f"[ERRO] Falha durante a geração: {str(e)}")
         sys.exit(1)
     finally:
-        # Cleanup agressivo para reter estabilidade do macOS
         if pipe is not None:
             del pipe
         clear_vram()
