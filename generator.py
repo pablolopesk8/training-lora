@@ -5,6 +5,7 @@ import torch
 from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler
 from diffusers.utils import logging as diffusers_logging
 from config import GenerationConfig
+from pathlib import Path
 
 diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
@@ -90,7 +91,7 @@ def generate_character(config: GenerationConfig) -> None:
 
         print("[INFO] Gerando imagem do personagem...")
 
-        with torch.no_grad():
+        with torch.inference_mode():
             output = pipe(
                 prompt=config.prompt,
                 negative_prompt=config.negative_prompt,
@@ -102,7 +103,9 @@ def generate_character(config: GenerationConfig) -> None:
             )
 
         image = output.images[0]
-        image.save(config.output_path)
+        output_path = Path(config.output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(output_path)
         print(f"[SUCESSO] Personagem renderizado salvo em: {config.output_path}")
 
     except Exception as e:
