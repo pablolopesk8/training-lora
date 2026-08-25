@@ -33,14 +33,17 @@ def validate_prompt_limit(pipe: StableDiffusionXLPipeline, prompt: str) -> None:
     len_1 = len(tokens_1)
     len_2 = len(tokens_2)
 
-    print(f"[INFO] Contagem Tokenizer 1 (CLIP L/14): {len_1}/77 tokens")
-    print(f"[INFO] Contagem Tokenizer 2 (OpenCLIP bigG/14): {len_2}/77 tokens")
+    limit_1 = pipe.tokenizer.model_max_length
+    limit_2 = pipe.tokenizer_2.model_max_length
 
-    if len_1 > 77 or len_2 > 77:
+    print(f"[INFO] Contagem Tokenizer 1 (CLIP L/14): {len_1}/{limit_1} tokens")
+    print(f"[INFO] Contagem Tokenizer 2 (OpenCLIP bigG/14): {len_2}/{limit_2} tokens")
+
+    if len_1 > limit_1 or len_2 > limit_2:
         print("\n" + "=" * 60)
         print("[ALERTA CRÍTICO] Limite de tokens excedido!")
-        print(f"-> Tokenizer 1: {len_1} tokens (Limite: 77)")
-        print(f"-> Tokenizer 2: {len_2} tokens (Limite: 77)")
+        print(f"-> Tokenizer 1: {len_1} tokens (Limite: {limit_1})")
+        print(f"-> Tokenizer 2: {len_2} tokens (Limite: {limit_2})")
         print("Ajuste o prompt para remover caracteres/palavras excedentes.")
         print("=" * 60 + "\n")
         raise ValueError("LIMITE DE TOKENS EXCEDIDO")
@@ -64,7 +67,7 @@ def build_pipeline(config: GenerationConfig, device: torch.device) -> StableDiff
         timestep_spacing="leading"
     )
 
-    pipe.enable_model_cpu_offload()
+    pipe.enable_model_cpu_offload(device=device)
 
     pipe.enable_attention_slicing(slice_size="auto")
 
@@ -81,6 +84,8 @@ def generate_character(config: GenerationConfig) -> None:
         pipe = build_pipeline(config, device)
 
         validate_prompt_limit(pipe, config.prompt)
+
+        validate_prompt_limit(pipe, config.negative_prompt)
         
         generator = torch.Generator(device="cpu").manual_seed(config.seed)
 
