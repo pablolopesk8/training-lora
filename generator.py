@@ -12,8 +12,7 @@ logging.getLogger("diffusers").setLevel(logging.ERROR)
 def get_mps_device() -> torch.device:
     """Valida e retorna o dispositivo MPS (Metal Performance Shaders)."""
     if not torch.backends.mps.is_available():
-        print("[ERRO] MPS não está disponível. Certifique-se de estar usando PyTorch arm64.")
-        sys.exit(1)
+        raise RuntimeError("MPS não está disponível.")
     return torch.device("mps")
 
 def clear_vram() -> None:
