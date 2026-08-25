@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from datetime import datetime
 from dotenv import load_dotenv
 import os
 from typing import Tuple, Optional
@@ -9,6 +8,7 @@ load_dotenv()
 @dataclass(frozen=True)
 class GenerationConfig:
     model_id: str = "RunDiffusion/Juggernaut-XL-v9"
+    name: str = "marcy"
 
     prompts: Tuple[str, ...] = (
         (
@@ -37,5 +37,5 @@ class GenerationConfig:
     steps: int = 30
     guidance_scale: float = 6.0
     seed: int = 42
-    output_path: str = f"{datetime.now().strftime('%Y%m%d%H%M%S')}.png"
+    output_path: str = name
     hf_token: Optional[str] = os.getenv("HF_TOKEN")

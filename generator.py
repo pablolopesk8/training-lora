@@ -90,7 +90,7 @@ def generate_character(config: GenerationConfig) -> None:
 
         generator = torch.Generator(device="cpu").manual_seed(config.seed)
         output_path = Path(config.output_path)
-        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.mkdir(parents=True, exist_ok=True)
 
         for index, prompt in enumerate(config.prompts, start=1):
             validate_prompt_limit(pipe, prompt)
@@ -108,9 +108,7 @@ def generate_character(config: GenerationConfig) -> None:
                 )
 
             image = output.images[0]
-            image_path = output_path.with_name(
-                f"{output_path.stem}_{index:02d}{output_path.suffix}"
-            )
+            image_path = output_path / f"{index}.png"
             image.save(image_path)
             print(f"[SUCESSO] Imagem salva em: {image_path}")
 
