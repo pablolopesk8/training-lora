@@ -86,6 +86,9 @@ def generate_character(config: GenerationConfig) -> None:
         validate_prompt_limit(pipe, config.prompt)
 
         validate_prompt_limit(pipe, config.negative_prompt)
+
+        if config.dimensions[0] % 8 != 0 or config.dimensions[1] % 8 != 0:
+            raise ValueError("Largura e altura devem ser múltiplas de 8.")
         
         generator = torch.Generator(device="cpu").manual_seed(config.seed)
 
@@ -117,6 +120,10 @@ def generate_character(config: GenerationConfig) -> None:
         clear_vram()
         print("[INFO] Memória liberada.")
 
+def main() -> None:
+    config = GenerationConfig()
+    generate_character(config)
+
+
 if __name__ == "__main__":
-    cfg = GenerationConfig()
-    generate_character(cfg)
+    main()
