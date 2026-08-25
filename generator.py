@@ -83,33 +83,36 @@ def generate_character(config: GenerationConfig) -> None:
     try:
         pipe = build_pipeline(config, device)
 
-        validate_prompt_limit(pipe, config.prompt)
-
         validate_prompt_limit(pipe, config.negative_prompt)
 
         if config.dimensions[0] % 8 != 0 or config.dimensions[1] % 8 != 0:
             raise ValueError("Largura e altura devem ser múltiplas de 8.")
-        
+
         generator = torch.Generator(device="cpu").manual_seed(config.seed)
-
-        print("[INFO] Gerando imagem do personagem...")
-
-        with torch.inference_mode():
-            output = pipe(
-                prompt=config.prompt,
-                negative_prompt=config.negative_prompt,
-                width=config.dimensions[0],
-                height=config.dimensions[1],
-                num_inference_steps=config.steps,
-                guidance_scale=config.guidance_scale,
-                generator=generator
-            )
-
-        image = output.images[0]
         output_path = Path(config.output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        image.save(output_path)
-        print(f"[SUCESSO] Personagem renderizado salvo em: {config.output_path}")
+
+        for index, prompt in enumerate(config.prompts, start=1):
+            validate_prompt_limit(pipe, prompt)
+            print(f"[INFO] Gerando imagem {index}/{len(config.prompts)}...")
+
+            with torch.inference_mode():
+                output = pipe(
+                    prompt=prompt,
+                    negative_prompt=config.negative_prompt,
+                    width=config.dimensions[0],
+                    height=config.dimensions[1],
+                    num_inference_steps=config.steps,
+                    guidance_scale=config.guidance_scale,
+                    generator=generator,
+                )
+
+            image = output.images[0]
+            image_path = output_path.with_name(
+                f"{output_path.stem}_{index:02d}{output_path.suffix}"
+            )
+            image.save(image_path)
+            print(f"[SUCESSO] Imagem salva em: {image_path}")
 
     except Exception as e:
         print(f"[ERRO] Falha durante a geração: {str(e)}")
