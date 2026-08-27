@@ -92,10 +92,10 @@ def generate_character(config: GenerationConfig) -> None:
         output_path = Path(config.output_path)
         output_path.mkdir(parents=True, exist_ok=True)
 
-        for index, prompt_config in enumerate(config.prompts, start=1):
+        for index, prompt_config in enumerate(config.prompt_configs, start=1):
             validate_prompt_limit(pipe, prompt_config.text)
             print(
-                f"[INFO] Gerando imagem {index}/{len(config.prompts)}: "
+                f"[INFO] Gerando imagem {index}/{len(config.prompt_configs)}: "
                 f"{prompt_config.description}"
             )
 

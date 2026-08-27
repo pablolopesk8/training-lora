@@ -34,7 +34,7 @@ class GenerationConfig:
     model_id: str = "RunDiffusion/Juggernaut-XL-v9"
     name: str = "marcy"
 
-    prompts: Tuple[PromptConfig, ...] = prompts_list
+    prompt_configs: Tuple[PromptConfig, ...] = prompts_list
 
     negative_prompt: str = (
         "3d render, illustration, CGI, digital painting, smooth skin, plastic skin, airbrushed, blurry, ugly, deformed, extra fingers, extra limbs, bad anatomy, bad hands, low resolution, watermark, text"
