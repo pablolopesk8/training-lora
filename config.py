@@ -11,29 +11,38 @@ class PromptConfig:
     description: str
 
 
+prompts_list: Tuple[PromptConfig, ...] = (
+    PromptConfig(
+        text=(
+            "medium shot of 26yo Latin woman on a tropical beach, natural tanned skin, "
+            "wearing an elegant dark blue bikini, soft sunset light, calm ocean waves, "
+            "35mm lens, natural skin texture"
+        ),
+        description=(
+            "standing on a tropical beach, blue swimsuit, natural tanned skin, "
+            "soft sunset light, ocean background"
+        ),
+    ),
+    PromptConfig(
+        text=(
+            "full body photo of 26yo Latin woman walking on a tropical beach, "
+            "natural tanned skin, wearing an elegant white linen dress, warm sunset light, "
+            "calm ocean waves, 35mm lens, natural skin texture"
+        ),
+        description=(
+            "walking on a tropical beach, white linen dress, warm sunset light, "
+            "ocean background"
+        ),
+    ),
+)
+
+
 @dataclass(frozen=True)
 class GenerationConfig:
     model_id: str = "RunDiffusion/Juggernaut-XL-v9"
     name: str = "marcy"
 
-    prompts: Tuple[PromptConfig, ...] = (
-        PromptConfig(
-            text=(
-                "photo of 26yo Latin woman standing on Buzios beach, sun-kissed tanned skin, "
-                "wearing an elegant blue swimsuit, golden hour lighting, lens flare, ocean background, "
-                "shallow depth of field, captured on iPhone, 35mm lens"
-            ),
-            description="Mulher latina na praia de Buzios durante o golden hour",
-        ),
-        PromptConfig(
-            text=(
-                "action shot of 26yo Latin woman riding a bicycle on Rio de Janeiro promenade, "
-                "athletic fit body, ponytail hair, wearing chic casual outfit, bright daylight, "
-                "palm trees background, candid portrait"
-            ),
-            description="Mulher latina andando de bicicleta no calçadão do Rio de Janeiro",
-        ),
-    )
+    prompts: Tuple[PromptConfig, ...] = (prompts_list[0], prompts_list[1])
 
     negative_prompt: str = (
         "3d render, illustration, CGI, digital painting, smooth skin, plastic skin, airbrushed, blurry, ugly, deformed, extra fingers, extra limbs, bad anatomy, bad hands, low resolution, watermark, text"
