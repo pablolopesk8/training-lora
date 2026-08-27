@@ -6,36 +6,43 @@ from typing import Tuple, Optional
 load_dotenv()
 
 @dataclass(frozen=True)
+class PromptConfig:
+    text: str
+    description: str
+
+
+@dataclass(frozen=True)
 class GenerationConfig:
     model_id: str = "RunDiffusion/Juggernaut-XL-v9"
     name: str = "marcy"
 
-    prompts: Tuple[str, ...] = (
-        (
-            "close up portrait of a 25-year-old Brazilian woman, natural smile, soft skin texture, subtle freckles, "
-            "light white linen top, sunny Rio de Janeiro apartment balcony background, blurry tropical foliage, "
-            "soft morning daylight, shot on iPhone 15 Pro, 85mm lens, f1.8, shallow depth of field, 8k resolution"
+    prompts: Tuple[PromptConfig, ...] = (
+        PromptConfig(
+            text=(
+                "photo of 26yo Latin woman standing on Buzios beach, sun-kissed tanned skin, "
+                "wearing an elegant blue swimsuit, golden hour lighting, lens flare, ocean background, "
+                "shallow depth of field, captured on iPhone, 35mm lens"
+            ),
+            description="Mulher latina na praia de Buzios durante o golden hour",
         ),
-        (
-            "editorial portrait of a Brazilian woman in her twenties, confident expression, natural makeup, "
-            "white linen shirt, modern Rio de Janeiro apartment, warm afternoon sunlight, tropical plants, "
-            "cinematic photography, 85mm lens, shallow depth of field, highly detailed"
-        ),
-        (
-            "candid portrait of a young Brazilian woman laughing on a balcony, soft freckles, realistic skin, "
-            "flowing white linen clothing, Rio de Janeiro skyline, lush tropical foliage, golden morning light, "
-            "professional photography, natural colors, shallow depth of field"
+        PromptConfig(
+            text=(
+                "action shot of 26yo Latin woman riding a bicycle on Rio de Janeiro promenade, "
+                "athletic fit body, ponytail hair, wearing chic casual outfit, bright daylight, "
+                "palm trees background, candid portrait"
+            ),
+            description="Mulher latina andando de bicicleta no calçadão do Rio de Janeiro",
         ),
     )
 
     negative_prompt: str = (
-        "3d render, cgi, plastic skin, bad anatomy, deformed, smooth skin distortion, cartoon, doll, oversaturated, low quality"
+        "3d render, illustration, CGI, digital painting, smooth skin, plastic skin, airbrushed, blurry, ugly, deformed, extra fingers, extra limbs, bad anatomy, bad hands, low resolution, watermark, text"
     )
 
-    dimensions: Tuple[int, int] = (1024, 1024)
+    dimensions: Tuple[int, int] = (896, 1152)
 
     steps: int = 30
     guidance_scale: float = 6.0
-    seed: int = 42
+    seed: int = 22052000
     output_path: str = name
     hf_token: Optional[str] = os.getenv("HF_TOKEN")

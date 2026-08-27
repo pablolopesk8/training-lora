@@ -92,13 +92,16 @@ def generate_character(config: GenerationConfig) -> None:
         output_path = Path(config.output_path)
         output_path.mkdir(parents=True, exist_ok=True)
 
-        for index, prompt in enumerate(config.prompts, start=1):
-            validate_prompt_limit(pipe, prompt)
-            print(f"[INFO] Gerando imagem {index}/{len(config.prompts)}...")
+        for index, prompt_config in enumerate(config.prompts, start=1):
+            validate_prompt_limit(pipe, prompt_config.text)
+            print(
+                f"[INFO] Gerando imagem {index}/{len(config.prompts)}: "
+                f"{prompt_config.description}"
+            )
 
             with torch.inference_mode():
                 output = pipe(
-                    prompt=prompt,
+                    prompt=prompt_config.text,
                     negative_prompt=config.negative_prompt,
                     width=config.dimensions[0],
                     height=config.dimensions[1],
