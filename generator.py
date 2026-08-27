@@ -115,7 +115,7 @@ def generate_character(config: GenerationConfig) -> None:
             image.save(image_path)
             description_path = image_path.with_suffix(".txt")
             description_path.write_text(
-                prompt_config.description,
+                f"sk_marcy {prompt_config.description}",
                 encoding="utf-8",
             )
             print(f"[SUCESSO] Imagem salva em: {image_path}")
