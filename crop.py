@@ -3,7 +3,7 @@ from PIL import Image
 
 # Image 20 corresponds to the image with name "20.jpg" in the conversation
 # Let's crop image 20.jpg 1:1 focused on the face.
-img_path = 'marcy/10.png'
+img_path = 'marcy/2.png'
 img = Image.open(img_path)
 width, height = img.size
 
@@ -18,5 +18,5 @@ right = left + crop_size
 bottom = top + crop_size
 
 cropped_img = img.crop((left, top, right, bottom))
-cropped_img.save('marcy/10_cropped_face.png')
+cropped_img.save('marcy/2_cropped_face.png')
 print(f"Original size: {width}x{height}, Cropped size: {cropped_img.size}")
