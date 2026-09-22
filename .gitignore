@@ -46,8 +46,4 @@ debug.log
 *.png
 
 # Ignore everything inside sd-scripts
-sd-scripts/*
-
-# Keep these files tracked
-!sd-scripts/requirements.txt
-!sd-scripts/train_network.py
+sd-scripts/**/*
