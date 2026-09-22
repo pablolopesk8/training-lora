@@ -1,0 +1,14 @@
+[general]
+shuffle_caption = true
+keep_tokens = 1
+caption_extension = ".txt"
+
+[[datasets]]
+resolution = 512
+batch_size = 1
+enable_bucket = true
+
+  [[datasets.subsets]]
+  image_dir = "dataset/sk_marcy"
+  class_tokens = "sk_marcy"
+  num_repeats = 5

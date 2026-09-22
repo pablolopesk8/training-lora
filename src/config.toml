@@ -1,0 +1,27 @@
+[model_arguments]
+v2 = false
+pretrained_model_name_or_path = "runwayml/stable-diffusion-v1-5"
+
+[dataset_arguments]
+dataset_config = "src/dataset.toml"
+
+[training_arguments]
+output_dir = "training_output"
+output_name = "sk_marcy"
+save_precision = "fp16"
+save_model_as = "safetensors"
+train_batch_size = 1
+max_train_epochs = 10
+learning_rate = 1e-4
+unet_lr = 1e-4
+text_encoder_lr = 5e-5
+lr_scheduler = "cosine_with_restarts"
+lr_warmup_steps = 0
+optimizer_type = "AdamW"
+mixed_precision = "no"
+gradient_checkpointing = true
+
+[element_arguments]
+network_module = "networks.lora"
+network_dim = 16
+network_alpha = 8
