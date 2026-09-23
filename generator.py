@@ -1,49 +1,25 @@
 import logging
 import sys
 import torch
-from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler
 from diffusers.utils import logging as diffusers_logging
 from config import GenerationConfig
 from pathlib import Path
-from utils import clear_vram, get_mps_device, validate_prompt_limit
+from utils import (
+    build_sdxl_pipeline,
+    clear_vram,
+    get_mps_device,
+    validate_prompt_limit,
+)
 
 diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
-
-def build_pipeline(config: GenerationConfig, device: torch.device) -> StableDiffusionXLPipeline:
-    """Carrega o pipeline com otimizações extremas de memória para 8GB M1."""
-    print(f"[INFO] Carregando modelo SDXL '{config.model_id}' em float16...")
-    
-    pipe = StableDiffusionXLPipeline.from_pretrained(
-        config.model_id,
-        torch_dtype=torch.float16,
-        use_safetensors=True,
-        variant="fp16",
-        token=config.hf_token,
-    )
-
-    pipe.vae.to(dtype=torch.float16)
-
-    pipe.scheduler = EulerDiscreteScheduler.from_config(
-        pipe.scheduler.config, 
-        timestep_spacing="leading"
-    )
-
-    pipe.enable_model_cpu_offload(device=device)
-
-    pipe.enable_attention_slicing(slice_size="auto")
-
-    pipe.vae.enable_slicing()
-    pipe.vae.enable_tiling()
-
-    return pipe
 
 def generate_character(config: GenerationConfig) -> None:
     device = get_mps_device()
     pipe = None
 
     try:
-        pipe = build_pipeline(config, device)
+        pipe = build_sdxl_pipeline(config, device)
 
         validate_prompt_limit(pipe, config.negative_prompt)
 
