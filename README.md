@@ -11,8 +11,6 @@ Projeto para treinar uma LoRA usando Stable Diffusion 1.5, `sd-scripts` e PyTorc
 - Espaço em disco para o modelo base e os artefatos do treinamento
 - Acesso à internet na primeira execução, para baixar o modelo do Hugging Face
 
-O script de treinamento verifica se o MPS está disponível. Em Macs sem MPS, `train.py` encerra com o erro `MPS não está disponível neste ambiente.`
-
 ## Estrutura importante
 
 ```text

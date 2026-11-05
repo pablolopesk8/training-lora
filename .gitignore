@@ -49,3 +49,5 @@ debug.log
 sd-scripts/**/*
 
 .github/
+
+sd-scripts/**/*
