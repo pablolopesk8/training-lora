@@ -26,7 +26,10 @@ def build_sdxl_pipeline(
         timestep_spacing="leading",
     )
 
-    pipe.enable_model_cpu_offload(device=device)
+    pipe = pipe.to(device)
+
+    if device.type == "cuda":
+        pipe.enable_model_cpu_offload(device=device)
     pipe.enable_attention_slicing(slice_size="auto")
     pipe.vae.enable_slicing()
     pipe.vae.enable_tiling()
