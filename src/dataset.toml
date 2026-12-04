@@ -9,6 +9,6 @@ batch_size = 1
 enable_bucket = true
 
   [[datasets.subsets]]
-  image_dir = "dataset/sk_marcy"
+  image_dir = "dataset/sk_marcy_prepared"
   class_tokens = "sk_marcy"
   num_repeats = 5

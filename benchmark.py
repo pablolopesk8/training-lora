@@ -1,8 +1,11 @@
+import argparse
 import logging
+from pathlib import Path
 import sys
+
 import torch
 from diffusers.utils import logging as diffusers_logging
-from config import GenerationConfig
+from config import GenerationConfig, load_prompts
 from utils import (
     build_sdxl_pipeline,
     clear_vram,
@@ -12,6 +15,20 @@ from utils import (
 
 diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
+
+def discover_loras(lora_dir: Path) -> dict[str, Path]:
+    lora_dir = lora_dir.resolve()
+    if not lora_dir.is_dir():
+        raise FileNotFoundError(f"Diretório de LoRAs não encontrado: {lora_dir}")
+
+    lora_paths = sorted(lora_dir.glob("*.safetensors"))
+    if not lora_paths:
+        raise FileNotFoundError(
+            f"Nenhum arquivo .safetensors encontrado em: {lora_dir}"
+        )
+
+    return {lora_path.stem: lora_path for lora_path in lora_paths}
+
 
 def run_benchmark(config: GenerationConfig) -> None:
     print(f"[*] Inicializar Pipeline ({config.model_id}) para Benchmark...")
@@ -117,7 +134,31 @@ def run_benchmark(config: GenerationConfig) -> None:
         sys.exit(1)
 
 def main() -> None:
-    config = GenerationConfig()
+    parser = argparse.ArgumentParser(
+        description="Executa benchmark com prompts de um personagem.",
+    )
+    parser.add_argument("--character-name", default="character")
+    parser.add_argument("--prompts-csv", type=Path, required=True)
+    parser.add_argument("--lora-dir", type=Path, required=True)
+    parser.add_argument("--max-prompts", type=int, default=3)
+    args = parser.parse_args()
+
+    if args.max_prompts < 1:
+        parser.error("--max-prompts deve ser maior que zero.")
+
+    prompt_configs = load_prompts(args.prompts_csv)
+    benchmark_prompts = tuple(
+        prompt.text for prompt in prompt_configs[:args.max_prompts]
+    )
+    benchmark_epochs = discover_loras(args.lora_dir)
+    config = GenerationConfig(
+        name=args.character_name,
+        prompt_configs=prompt_configs,
+        benchmark_prompts=benchmark_prompts,
+        lora_dir=args.lora_dir,
+        benchmark_epochs=benchmark_epochs,
+        output_benchmark_dir=Path("output") / "benchmark" / args.character_name,
+    )
     run_benchmark(config)
 
 if __name__ == "__main__":

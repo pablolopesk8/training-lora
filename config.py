@@ -1,5 +1,5 @@
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 from typing import Tuple, Optional
@@ -8,6 +8,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+ROOT = Path(__file__).resolve().parent
+
+
 @dataclass(frozen=True)
 class PromptConfig:
     text: str
@@ -15,24 +18,39 @@ class PromptConfig:
 
 
 def load_prompts(csv_path: Path) -> Tuple[PromptConfig, ...]:
+    csv_path = csv_path.resolve()
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"Arquivo de prompts não encontrado: {csv_path}")
+
     with csv_path.open(encoding="utf-8", newline="") as csv_file:
         reader = csv.DictReader(csv_file)
-        return tuple(
-            PromptConfig(
-                text=row["prompt"],
-                description=row.get("caption_txt", ""),
+        if reader.fieldnames is None or "prompt" not in reader.fieldnames:
+            raise ValueError("O CSV de prompts deve conter a coluna 'prompt'.")
+
+        prompts = []
+        for row_number, row in enumerate(reader, start=2):
+            prompt = (row.get("prompt") or "").strip()
+            if not prompt:
+                raise ValueError(
+                    f"Prompt vazio na linha {row_number} do arquivo {csv_path}."
+                )
+            prompts.append(
+                PromptConfig(
+                    text=prompt,
+                    description=(row.get("caption_txt") or "").strip(),
+                )
             )
-            for row in reader
-        )
 
+    if not prompts:
+        raise ValueError(f"Nenhum prompt encontrado em {csv_path}.")
 
-prompts_list = load_prompts(Path(__file__).parent / "marcy" / "prompts.csv")
+    return tuple(prompts)
 
 
 @dataclass(frozen=True)
 class GenerationConfig:
     model_id: str = "RunDiffusion/Juggernaut-XL-v9"
-    name: str = "marcy"
+    name: str = "character"
 
     prompt_configs: Tuple[PromptConfig, ...] = ()
 
@@ -45,21 +63,13 @@ class GenerationConfig:
     steps: int = 30
     guidance_scale: float = 6.0
     seed: int = 22052000
-    output_path: str = name
+    output_path: str = "./output/character"
     hf_token: Optional[str] = os.getenv("HF_TOKEN")
 
-    lora_dir = Path("./lora/sk_marcy")
+    lora_dir: Optional[Path] = None
     output_benchmark_dir = Path("./output/benchmark")
     benchmark_seed = 100
-    benchmark_prompts = (
-        "close-up portrait photo of sk_marcy, neutral facial expression, looking at camera, soft natural window light, subtle makeup, highly detailed skin texture, 8k, photorealistic",
-        "medium shot photo of sk_marcy, sitting at an outdoor cafe table in Berlin, wearing a stylish turtleneck sweater, holding a coffee cup, shallow depth of field, blurred street background, daytime, realistic lighting",
-        "three-quarter length photo of sk_marcy, smiling slightly, standing in a brightly lit modern fitness studio, wearing athletic gym crop top and leggings, dramatic side lighting, photorealistic, cinematic",
-    )
+    benchmark_prompts: Tuple[str, ...] = ()
 
     benchmark_scales = (0.85,)
-    benchmark_epochs = {
-        "epoch_8": lora_dir / "Marcia_Alvarez_sdxl_3349535_epoch_8.safetensors",
-        "epoch_9": lora_dir / "Marcia_Alvarez_sdxl_3349535_epoch_9.safetensors",
-        "epoch_10": lora_dir / "Marcia_Alvarez_sdxl_3349535_epoch_10.safetensors",
-}
+    benchmark_epochs: dict[str, Path] = field(default_factory=dict)

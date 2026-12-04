@@ -1,6 +1,8 @@
-# Treinamento de LoRA
+# AI Character Studio
 
-Projeto para treinar uma LoRA usando Stable Diffusion 1.5, `sd-scripts` e PyTorch com MPS no macOS Apple Silicon.
+Projeto local para preparar datasets, treinar LoRAs e gerar ou comparar imagens de personagens no macOS Apple Silicon.
+
+O treinamento usa Stable Diffusion 1.5 com `sd-scripts` e PyTorch MPS. A geração e o benchmark usam SDXL com o modelo definido em [config.py](config.py). Os prompts são fornecidos por CSV e não ficam presos a um personagem específico.
 
 ## Requisitos
 
@@ -15,32 +17,38 @@ Projeto para treinar uma LoRA usando Stable Diffusion 1.5, `sd-scripts` e PyTorc
 
 ```text
 .
+├── benchmark.py
+├── config.py
+├── crop.py
+├── dataset_preparer.py
+├── generator.py
 ├── train.py
 ├── requirements.txt
-├── sd-scripts/
-│   ├── requirements.txt
-│   └── train_network.py
 ├── src/
 │   ├── config.toml
 │   └── dataset.toml
 ├── dataset/
-│   └── sk_marcy/
-└── training_output/
+│   ├── sk_marcy/
+│   └── sk_marcy_prepared/
+├── prompts/sk_marcy/prompts.csv
+├── tests/test_infrastructure.py
+├── utils/
+└── lora/
 ```
+
+A pasta `sd-scripts/` é externa ao repositório atual e precisa ser clonada antes do treino.
 
 A pasta `sd-scripts` deve existir na raiz do projeto e conter `train_network.py`.
 
-## Criar e ativar o ambiente com uv
+## Criar o ambiente
 
 Na raiz do projeto:
 
 ```bash
-cd /Users/pablolopes/Documents/source/lora-v2
 uv venv --python 3.11
 source .venv/bin/activate
+uv pip install -r requirements.txt
 ```
-
-Se o ambiente já estiver ativado, não é necessário executar `source` novamente.
 
 Confirme que os comandos usam o ambiente correto:
 
@@ -57,7 +65,6 @@ O caminho de `python` deve apontar para `.venv/bin/python`.
 Na raiz do projeto, clone o repositório do treinador:
 
 ```bash
-cd /Users/pablolopes/Documents/source/lora-v2
 git clone https://github.com/kohya-ss/sd-scripts.git
 ```
 
@@ -83,7 +90,7 @@ uv pip install -r requirements.txt
 Teste os módulos principais:
 
 ```bash
-python -c "import torch, torchvision, einops, accelerate, diffusers, transformers; print('Dependências OK')"
+uv run python -c "import torch, torchvision, einops, accelerate, diffusers, transformers; print('Dependências OK')"
 ```
 
 ### Problema com bitsandbytes no macOS
@@ -123,11 +130,19 @@ O warning informando que `num_processes`, `num_machines`, `mixed_precision` ou `
 Cada imagem deve ter uma legenda correspondente com o mesmo nome-base:
 
 ```text
-dataset/sk_marcy/1.png
-dataset/sk_marcy/1.txt
+dataset/meu_personagem/1.png
+dataset/meu_personagem/1.txt
 ```
 
-O arquivo `src/dataset.toml` está configurado para:
+Normalize o dataset antes do treino:
+
+```bash
+uv run python dataset_preparer.py --input-dir dataset/meu_personagem --output-dir dataset/meu_personagem_prepared --resolution 1024
+```
+
+Ajuste `image_dir` em [src/dataset.toml](src/dataset.toml) para o diretório preparado e use `class_tokens` somente se o dataset tiver um token de ativação específico.
+
+O arquivo `src/dataset.toml` atualmente usa `dataset/sk_marcy_prepared` e está configurado para:
 
 - resolução de `512`
 - batch size `1`
@@ -156,9 +171,7 @@ O caminho `dataset_config` deve permanecer como `src/dataset.toml` quando o trei
 Com o ambiente ativado e estando na raiz:
 
 ```bash
-cd /Users/pablolopes/Documents/source/lora-v2
-source .venv/bin/activate
-python train.py
+uv run python train.py
 ```
 
 O script:
@@ -172,7 +185,7 @@ O script:
 Também é possível executar o treinador diretamente para obter um traceback mais curto:
 
 ```bash
-python sd-scripts/train_network.py --config_file src/config.toml
+uv run python sd-scripts/train_network.py --config_file src/config.toml
 ```
 
 ## Saída esperada
@@ -184,6 +197,8 @@ training_output/sk_marcy.safetensors
 ```
 
 O tempo de treinamento depende do número de imagens, da memória disponível e do modelo baixado.
+
+Este checkout não inclui `sd-scripts/`; clone o repositório seguindo a seção de instalação antes de treinar.
 
 ## Erros comuns
 
@@ -198,7 +213,7 @@ uv pip install torchvision
 Depois confirme:
 
 ```bash
-python -c "import torch, torchvision; print(torch.__version__, torchvision.__version__)"
+uv run python -c "import torch, torchvision; print(torch.__version__, torchvision.__version__)"
 ```
 
 ### `ModuleNotFoundError: No module named 'einops'`
@@ -216,7 +231,7 @@ cd ..
 Esse erro é apenas o resumo emitido pelo `accelerate`. A causa real aparece algumas linhas antes no terminal. Execute diretamente para visualizar o primeiro erro:
 
 ```bash
-python sd-scripts/train_network.py --config_file src/config.toml
+uv run python sd-scripts/train_network.py --config_file src/config.toml
 ```
 
 Procure a primeira ocorrência de `Error`, `FileNotFoundError`, `ModuleNotFoundError`, `ValueError` ou `OSError`.
@@ -240,6 +255,33 @@ O comando deve ser executado a partir de:
 
 A configuração usa o modelo `runwayml/stable-diffusion-v1-5`. Verifique a conexão e, caso o repositório exija autenticação, configure o acesso ao Hugging Face antes de executar o treino.
 
+## Prompts genéricos
+
+A geração usa um arquivo CSV fornecido pelo usuário. O formato mínimo é:
+
+```csv
+prompt,caption_txt
+"descrição visual completa do personagem em inglês","legenda curta para o arquivo .txt"
+```
+
+Execute a geração informando o personagem e o CSV:
+
+```bash
+uv run python generator.py --character-name meu_personagem --prompts-csv prompts/meu_personagem/prompts.csv --output-dir output/meu_personagem
+```
+
+O arquivo [prompts/sk_marcy/prompts.csv](prompts/sk_marcy/prompts.csv) é mantido como exemplo dos dados atuais. Ele não é carregado automaticamente por nome ou personagem.
+
+Para selecionar prompts no benchmark:
+
+```bash
+uv run python benchmark.py --character-name meu_personagem --prompts-csv prompts/meu_personagem/prompts.csv --lora-dir lora/meu_personagem --max-prompts 3
+```
+
+O diretório informado deve conter arquivos `.safetensors`. O benchmark usa o nome de cada arquivo como identificador do adapter.
+
+O diretório `lora/sk_marcy` deste checkout não contém checkpoints. Informe o diretório onde os arquivos treinados foram salvos.
+
 ## Comandos rápidos
 
 Instalação completa:
@@ -254,14 +296,20 @@ uv pip install -r requirements.txt
 Verificação do ambiente:
 
 ```bash
-python -c "import torch; print('MPS:', torch.backends.mps.is_available())"
-python -c "import torch, torchvision, einops, accelerate, diffusers, transformers; print('Dependências OK')"
+uv run python -c "import torch; print('MPS:', torch.backends.mps.is_available())"
+uv run python -c "import torch, torchvision, einops, accelerate, diffusers, transformers; print('Dependências OK')"
 ```
 
 Treinamento:
 
 ```bash
-cd /Users/pablolopes/Documents/source/lora-v2
-source .venv/bin/activate
-python train.py
+uv run python train.py
 ```
+
+Testes locais:
+
+```bash
+uv run python -m unittest tests/test_infrastructure.py
+```
+
+Os testes usam prompts, imagens e LoRAs fictícias em diretórios temporários. Eles não iniciam geração, benchmark ou treinamento real.

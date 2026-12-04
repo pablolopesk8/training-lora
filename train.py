@@ -1,13 +1,14 @@
-import gc
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
+
 import torch
 
-os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
+from utils.memory import clear_vram
 
 ROOT = Path(__file__).resolve().parent
 SD_SCRIPTS_PATH = ROOT / "sd-scripts" / "train_network.py"
@@ -30,12 +31,6 @@ def check_config_file():
             "Verifique se o arquivo existe em src/config.toml."
         )
     return CONFIG_PATH
-
-
-def cleanup_memory():
-    gc.collect()
-    if torch.backends.mps.is_available():
-        torch.mps.empty_cache()
 
 
 def build_training_command():
@@ -66,7 +61,7 @@ def run_training():
     if not torch.backends.mps.is_available():
         raise RuntimeError("MPS não está disponível neste ambiente.")
 
-    cleanup_memory()
+    clear_vram()
     print("-> Iniciando treinamento da LoRA...")
 
     cmd = build_training_command()
@@ -79,7 +74,7 @@ def run_training():
         print(f"[ERRO] Falha na execução do treino: código {exc.returncode}")
         raise SystemExit(exc.returncode) from exc
     finally:
-        cleanup_memory()
+        clear_vram()
 
 
 if __name__ == "__main__":

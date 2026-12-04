@@ -1,9 +1,11 @@
+import argparse
 import logging
 import sys
+from pathlib import Path
+
 import torch
 from diffusers.utils import logging as diffusers_logging
-from config import GenerationConfig
-from pathlib import Path
+from config import GenerationConfig, load_prompts
 from utils import (
     build_sdxl_pipeline,
     clear_vram,
@@ -15,10 +17,13 @@ diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
 
 def generate_character(config: GenerationConfig) -> None:
-    device = get_mps_device()
     pipe = None
 
     try:
+        if not config.prompt_configs:
+            raise ValueError("Nenhum prompt foi configurado.")
+
+        device = get_mps_device()
         pipe = build_sdxl_pipeline(config, device)
 
         validate_prompt_limit(pipe, config.negative_prompt)
@@ -68,7 +73,21 @@ def generate_character(config: GenerationConfig) -> None:
         print("[INFO] Memória liberada.")
 
 def main() -> None:
-    config = GenerationConfig()
+    parser = argparse.ArgumentParser(
+        description="Gera imagens SDXL a partir de um CSV de prompts.",
+    )
+    parser.add_argument("--character-name", default="character")
+    parser.add_argument("--prompts-csv", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+
+    prompt_configs = load_prompts(args.prompts_csv)
+    output_dir = args.output_dir or Path("output") / args.character_name
+    config = GenerationConfig(
+        name=args.character_name,
+        prompt_configs=prompt_configs,
+        output_path=str(output_dir),
+    )
     generate_character(config)
 
 
