@@ -16,10 +16,12 @@ from utils import (
 diffusers_logging.set_verbosity_error()
 logging.getLogger("diffusers").setLevel(logging.ERROR)
 
-def generate_character(config: GenerationConfig) -> None:
+def generate_character(config: GenerationConfig, num_images: int = 20) -> None:
     pipe = None
 
     try:
+        if num_images < 1:
+            raise ValueError("A quantidade de imagens deve ser maior que zero.")
         if not config.prompt_configs:
             raise ValueError("Nenhum prompt foi configurado.")
 
@@ -35,10 +37,11 @@ def generate_character(config: GenerationConfig) -> None:
         output_path = Path(config.output_path)
         output_path.mkdir(parents=True, exist_ok=True)
 
-        for index, prompt_config in enumerate(config.prompt_configs, start=1):
+        for index in range(num_images):
+            prompt_config = config.prompt_configs[index % len(config.prompt_configs)]
             validate_prompt_limit(pipe, prompt_config.text)
             print(
-                f"[INFO] Gerando imagem {index}/{len(config.prompt_configs)}: "
+                f"[INFO] Gerando imagem {index + 1}/{num_images}: "
                 f"{prompt_config.description}"
             )
 
@@ -54,7 +57,7 @@ def generate_character(config: GenerationConfig) -> None:
                 )
 
             image = output.images[0]
-            image_path = output_path / f"{index}.png"
+            image_path = output_path / f"{index + 1}.png"
             image.save(image_path)
             description_path = image_path.with_suffix(".txt")
             description_path.write_text(
@@ -75,9 +78,21 @@ def generate_character(config: GenerationConfig) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Gera imagens SDXL a partir de um CSV de prompts.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--character-name", default="character")
-    parser.add_argument("--prompts-csv", type=Path, required=True)
+    parser.add_argument(
+        "--prompts-csv",
+        type=Path,
+        default=Path("prompts/sk_marcy/prompts.csv"),
+        help="Arquivo CSV que contém os prompts.",
+    )
+    parser.add_argument(
+        "--num-images",
+        type=int,
+        default=20,
+        help="Quantidade de imagens a gerar.",
+    )
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
 
@@ -88,7 +103,7 @@ def main() -> None:
         prompt_configs=prompt_configs,
         output_path=str(output_dir),
     )
-    generate_character(config)
+    generate_character(config, num_images=args.num_images)
 
 
 if __name__ == "__main__":
