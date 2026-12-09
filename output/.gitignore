@@ -1,0 +1,4 @@
+benchmark/*
+!benchmark/.gitignore
+character/*
+!character/.gitignore
