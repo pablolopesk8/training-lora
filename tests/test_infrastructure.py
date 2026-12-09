@@ -1,12 +1,101 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from PIL import Image
 
+import generator
 from benchmark import discover_loras
-from config import GenerationConfig, load_prompts
+from config import GenerationConfig, PromptConfig, load_prompts
 from dataset_preparer import DatasetPreparer
+
+
+class GeneratorCliTests(unittest.TestCase):
+    def test_main_uses_defaults_when_arguments_are_omitted(self):
+        prompts = (PromptConfig("test prompt", "test caption"),)
+        with (
+            patch("sys.argv", ["generator.py"]),
+            patch("generator.load_prompts", return_value=prompts) as load_prompts,
+            patch("generator.generate_character") as generate_character,
+        ):
+            generator.main()
+
+        load_prompts.assert_called_once_with(
+            Path("prompts/sk_marcy/prompts.csv")
+        )
+        config = generate_character.call_args.args[0]
+        self.assertEqual(config.model_id, GenerationConfig().model_id)
+        self.assertEqual(config.name, "character")
+        self.assertEqual(config.output_path, "output/character")
+        generate_character.assert_called_once_with(
+            config,
+            num_images=20,
+            is_test=False,
+        )
+
+    def test_main_passes_explicit_arguments(self):
+        prompts = (PromptConfig("test prompt", "test caption"),)
+        args = [
+            "generator.py",
+            "--character-name",
+            "test-character",
+            "--model-id",
+            "example-org/test-model",
+            "--prompts-csv",
+            "custom-prompts.csv",
+            "--num-images",
+            "3",
+            "--output-dir",
+            "custom-output",
+            "--is_test",
+        ]
+        with (
+            patch("sys.argv", args),
+            patch("generator.load_prompts", return_value=prompts) as load_prompts,
+            patch("generator.generate_character") as generate_character,
+        ):
+            generator.main()
+
+        load_prompts.assert_called_once_with(Path("custom-prompts.csv"))
+        config = generate_character.call_args.args[0]
+        self.assertEqual(config.model_id, "example-org/test-model")
+        self.assertEqual(GenerationConfig().model_id, "RunDiffusion/Juggernaut-XL-v9")
+        self.assertEqual(config.name, "test-character")
+        self.assertEqual(config.output_path, "custom-output")
+        generate_character.assert_called_once_with(
+            config,
+            num_images=3,
+            is_test=True,
+        )
+
+    def test_is_test_loads_and_validates_pipeline_without_inference(self):
+        prompts = (
+            PromptConfig("first prompt", "first caption"),
+            PromptConfig("second prompt", "second caption"),
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = Path(temp_dir) / "output"
+            config = GenerationConfig(
+                prompt_configs=prompts,
+                output_path=str(output_path),
+            )
+            pipeline = Mock()
+            with (
+                patch("generator.get_mps_device", return_value="mock-device"),
+                patch(
+                    "generator.build_sdxl_pipeline",
+                    return_value=pipeline,
+                ) as build_pipeline,
+                patch("generator.validate_prompt_limit") as validate_prompt,
+                patch("generator.clear_vram"),
+            ):
+                generator.generate_character(config, num_images=2, is_test=True)
+
+            build_pipeline.assert_called_once_with(config, "mock-device")
+            self.assertEqual(validate_prompt.call_count, 3)
+            pipeline.assert_not_called()
+            self.assertEqual(list(output_path.iterdir()), [])
 
 
 class PromptInfrastructureTests(unittest.TestCase):
