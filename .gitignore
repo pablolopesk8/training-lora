@@ -45,8 +45,5 @@ debug.log
 # Exclude images
 *.png
 
-# Ignore everything inside sd-scripts
-sd-scripts/**/*
-
 # Github files
 .github/

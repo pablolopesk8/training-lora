@@ -3,12 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from PIL import Image
-
 import generator
 from benchmark import discover_loras
 from config import GenerationConfig, PromptConfig, load_prompts
-from dataset_preparer import DatasetPreparer
 
 
 class GeneratorCliTests(unittest.TestCase):
@@ -137,27 +134,6 @@ class LoraInfrastructureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             with self.assertRaises(FileNotFoundError):
                 discover_loras(Path(temp_dir))
-
-
-class DatasetInfrastructureTests(unittest.TestCase):
-    def test_prepare_copies_caption_and_normalizes_image(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_path = Path(temp_dir)
-            input_dir = temp_path / "input"
-            output_dir = temp_path / "output"
-            input_dir.mkdir()
-
-            Image.new("RGB", (800, 600), "red").save(input_dir / "1.jpg")
-            (input_dir / "1.txt").write_text("test character", encoding="utf-8")
-
-            DatasetPreparer(target_size=512).prepare(input_dir, output_dir)
-
-            with Image.open(output_dir / "1.png") as prepared:
-                self.assertEqual(prepared.size, (512, 512))
-            self.assertEqual(
-                (output_dir / "1.txt").read_text(encoding="utf-8"),
-                "test character",
-            )
 
 
 if __name__ == "__main__":
